@@ -1,13 +1,15 @@
 import streamlit as st
-from pathlib import Path
 from google import genai
 from google.genai import types
 
-st.title("🐱 Momoiiee, your study cat")
+st.title("🐱 Momo, your study cat")
 
-if "chat" not in st.session_state:
-    notes_file = Path("notes.md")
-    notes = notes_file.read_text() if notes_file.exists() else ""
+uploaded = st.file_uploader("Upload your notes", type=["txt", "md"])
+notes = uploaded.getvalue().decode("utf-8", errors="ignore") if uploaded else ""
+
+# Start a new chat on the first visit, or when the notes change
+if st.session_state.get("notes") != notes:
+    st.session_state.notes = notes
     st.session_state.client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
     st.session_state.chat = st.session_state.client.chats.create(
         model="gemini-3.5-flash-lite",
@@ -25,17 +27,19 @@ for role, text in st.session_state.messages:
     st.chat_message(role).write(text)
 
 question = st.chat_input("Ask Momo anything")
+
 if st.button("Quiz me 🐾"):
     question = (
-        "Ask me one question from my notes. Wait for my answer, "
-        "then tell me if it's right and why."
+        "Ask me one question from my notes. If there are no notes, ask me "
+        "for a topic. Wait for my answer, then tell me if it's right and why."
     )
 
 if st.button("Make a study plan 📅"):
     question = (
-        "Ask me what I'm studying, when my exam or deadline is, and how much "
-        "time I have. Then make me a study plan."
+        "Ask me what I'm studying, when my deadline is, and how much time "
+        "I have. Then make me a study plan."
     )
+
 if question:
     st.chat_message("user").write(question)
     reply = st.session_state.chat.send_message(question)
