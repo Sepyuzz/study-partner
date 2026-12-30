@@ -1,0 +1,4 @@
+.streamlit/secrets.toml
+.venv/
+notes.md
+my_key.txt
